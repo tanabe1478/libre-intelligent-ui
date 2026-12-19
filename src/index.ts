@@ -24,7 +24,7 @@ export function instructions(fence = 'libre-ui') {
   return `Use ordinary Markdown for simple answers. For comparisons, checklists or what-if questions where interaction helps, first give a useful text summary, then an automatically displayed fenced ${fence} block. No installation instructions. Write synchronous JS function App() returning one lowercase JSX tree. Define logic before return, useState(JSON value) in fixed order, stable siblings, plain text labels inside leaves, units and sensible defaults. No imports, secrets, tools, network, DOM, HTML, style, approvals or external actions. State is temporary. Only these components:\n${Object.entries(catalog).map(([k,v]) => `${k}: ${v}`).join('; ')}.\n\`\`\`${fence}\nfunction App(){const [n,set]=useState(2);return <box><slider min={1} max={10} value={n} onChange={set}>People</slider><metric>{n*5} USD</metric></box>}\n\`\`\``;
 }
 export type Event = { id: number; value?: string | boolean | number };
-export type View =
+export type View = { key?: string } & (
   | { kind: 'box'|'row'|'card'|'grid'; children: View[] }
   | { kind: 'text'|'title'|'caption'|'metric'|'badge'; label: string }
   | { kind: 'progress'; label: string; value: number; max: number }
@@ -33,7 +33,7 @@ export type View =
   | { kind: 'slider'; label: string; id: number; value: number; min: number; max: number; step: number }
   | { kind: 'select'; label: string; id: number; options: string[]; value: string }
   | { kind: 'bars'; label: string; labels: string[]; values: number[] }
-  | { kind: 'table'; label: string; columns: string[]; rows: string[][] };
+  | { kind: 'table'; label: string; columns: string[]; rows: string[][] });
 
 function assert(ok: unknown): asserts ok { if (!ok) throw Error('Invalid UI'); }
 function number(x: unknown): number { assert(typeof x === 'number' && Number.isFinite(x)); return x; }
@@ -45,10 +45,23 @@ export function parseView(json: string): View {
   let budget: number = limit.nodes;
   function read(raw: unknown, depth: number): View {
     assert(raw && typeof raw === 'object' && --budget >= 0 && depth <= limit.depth);
-    const p = raw as Record<string, unknown>, kind = p.kind;
+    const p = raw as Record<string, unknown>;
+    const view = attributes(p, depth);
+    if (p.key !== undefined) {
+      const key = text(p.key);
+      assert(key.length > 0 && key.length <= 80);
+      view.key = key;
+    }
+    return view;
+  }
+  function attributes(p: Record<string, unknown>, depth: number): View {
+    const kind = p.kind;
     if (kind === 'box' || kind === 'row' || kind === 'card' || kind === 'grid') {
       assert(Array.isArray(p.children));
-      return { kind, children: p.children.map(x => read(x, depth + 1)) };
+      const children = p.children.map(x => read(x, depth + 1));
+      const keys = children.flatMap(child => child.key === undefined ? [] : [child.key]);
+      assert(new Set(keys).size === keys.length);
+      return { kind, children };
     }
     const label = text(p.label);
     if (kind === 'text' || kind === 'title' || kind === 'caption' || kind === 'badge' || kind === 'metric') return { kind, label };

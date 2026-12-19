@@ -1,7 +1,8 @@
-import { limit, parseView, type Event, type View } from './index.js';
+import { limit } from './index.js';
+import { applyUpdate, indexTree, resolveInput, type Frame, type Input } from './protocol.js';
 
 export type Revision = { source: string; streaming: boolean };
-export type Snapshot = { source: string; state: string; view: View };
+export type Snapshot = Frame & { source: string; state: string };
 export type Session = ReturnType<typeof connect>;
 
 // Coalesce model updates, but give user events priority. No generated program
@@ -9,7 +10,8 @@ export type Session = ReturnType<typeof connect>;
 export function connect(worker: Worker, commit: (next: Snapshot) => void, fail: () => void, previous?: Snapshot) {
   let closed = false, busy = false, first = true, source = '', last = 0;
   let pending: Revision | undefined;
-  const events: Event[] = [];
+  let frame: Frame | undefined;
+  let events: Input[] = [];
   let deadline: ReturnType<typeof setTimeout>, throttle: ReturnType<typeof setTimeout>;
   function close() {
     closed = true;
@@ -44,11 +46,25 @@ export function connect(worker: Worker, commit: (next: Snapshot) => void, fail: 
     clearTimeout(deadline);
     busy = false;
     if (data.error) return abort();
-    if (data.json !== undefined) {
+    if (data.delta !== undefined) {
       try {
         if (typeof data.state !== 'string' || data.state.length > limit.state) throw Error();
         previous = undefined;
-        commit({ view: parseView(data.json), state: data.state, source });
+        const next = applyUpdate(frame,data.delta);
+        if (frame && events.length) {
+          // Only carry queued clicks across a render for an explicitly keyed,
+          // still-identical control. Never reinterpret a positional click.
+          const before = indexTree(frame.view), after = indexTree(next.view);
+          events = events.flatMap(input => {
+            const a = before.get(input.target), b = after.get(input.target);
+            if (!a || !b || !('id' in a) || !('id' in b) || a.kind !== b.kind || a.label !== b.label) return [];
+            if (!a.key && !(a.kind === 'slider' && a.id === b.id)) return [];
+            const updated = { ...input, revision: next.revision };
+            return resolveInput(next,updated) ? [updated] : [];
+          });
+        }
+        frame = next;
+        commit({ ...next, state: data.state, source });
       } catch { return abort(); }
     }
     pump();
@@ -60,9 +76,10 @@ export function connect(worker: Worker, commit: (next: Snapshot) => void, fail: 
       pending = revision;
       pump();
     },
-    send(event: Event) {
+    send(event: Input) {
+      if (closed || !frame || !resolveInput(frame,event)) return;
       const tail = events.at(-1);
-      if (tail?.id === event.id && typeof event.value === 'number') events.pop();
+      if (tail?.target === event.target && typeof event.value === 'number') events.pop();
       if (events.length < 32) events.push(event);
       pump();
     },

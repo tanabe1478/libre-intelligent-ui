@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Event, View } from './index.js';
+import type { View } from './index.js';
+import { childId, type Frame, type Input } from './protocol.js';
 import { connect, observe, type Session, type Snapshot } from './session.js';
 export type { Snapshot } from './session.js';
 
-export function Renderer({ view: v, send }: { view: View; send: (event: Event) => void }): ReactNode {
+export function Renderer({ view: v, send, revision, target = 'root' }: { view: View; send: (event: Input) => void; revision: number; target?: string }): ReactNode {
   switch (v.kind) {
     case 'row': case 'box': case 'card': case 'grid':
-      return <div className={`liui-${v.kind}`}>{v.children.map((child, i) => <Renderer key={i} view={child} send={send}/>)}</div>;
+      return <div className={`liui-${v.kind}`}>{v.children.map((child, i) => <Renderer key={childId(target,child,i)} target={childId(target,child,i)} revision={revision} view={child} send={send}/>)}</div>;
     case 'title': return <strong className="liui-title">{v.label}</strong>;
     case 'text': case 'caption': case 'badge': case 'metric': return <span className={`liui-${v.kind}`}>{v.label}</span>;
-    case 'button': return <button type="button" onClick={() => send({ id: v.id })}>{v.label}</button>;
-    case 'checkbox': return <label><input type="checkbox" checked={v.checked} onChange={e => send({ id: v.id, value: e.currentTarget.checked })}/>{v.label}</label>;
+    case 'button': return <button type="button" onClick={() => send({ revision, target })}>{v.label}</button>;
+    case 'checkbox': return <label><input type="checkbox" checked={v.checked} onChange={e => send({ revision, target, value: e.currentTarget.checked })}/>{v.label}</label>;
     case 'slider': return <label>{v.label}<input type="range" min={v.min} max={v.max} step={v.step} value={v.value}
-      onChange={e => send({ id: v.id, value: e.currentTarget.valueAsNumber })}/><output>{v.value}</output></label>;
-    case 'select': return <label>{v.label}<select value={v.value} onChange={e => send({ id: v.id, value: e.currentTarget.value })}>
+      onChange={e => send({ revision, target, value: e.currentTarget.valueAsNumber })}/><output>{v.value}</output></label>;
+    case 'select': return <label>{v.label}<select value={v.value} onChange={e => send({ revision, target, value: e.currentTarget.value })}>
       {v.options.map((option, i) => <option key={i}>{option}</option>)}</select></label>;
     case 'progress': return <label>{v.label}<progress max={v.max} value={v.value}/></label>;
     case 'bars': return <figure><figcaption>{v.label}</figcaption>{v.labels.map((label, i) =>
@@ -42,7 +43,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
     latest.current = { source, streaming, onSnapshot };
   }, [source, streaming, onSnapshot]);
   useEffect(() => { session.current?.update({ source, streaming }); }, [source, streaming]);
-  const [view, setView] = useState<View>();
+  const [frame, setFrame] = useState<Frame>();
   useEffect(() => {
     if (paused) return;
     return observe(root.current!, release => {
@@ -51,7 +52,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
         const connection = connect(workerFactory(), frame => {
           snapshot.current = frame;
           setStatus('live');
-          setView(frame.view);
+          setFrame(frame);
           latest.current.onSnapshot?.(frame);
         }, fail, snapshot.current);
         session.current = connection;
@@ -64,7 +65,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
   const ja = locale === 'ja';
   function reset() {
     snapshot.current = undefined;
-    setView(undefined);
+    setFrame(undefined);
     if (paused || status === 'failed') { setStatus('loading'); retry(x => x + 1); }
     else setStatus('paused');
   }
@@ -73,7 +74,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
       <button type="button" onClick={reset}>{paused ? (ja ? '再開' : 'Restart') : status === 'failed' ? (ja ? '再試行' : 'Retry') : (ja ? '停止してリセット' : 'Stop & reset')}</button></div>
     {status === 'failed' ? <small role="alert">{ja ? 'この UI を表示できませんでした。' : 'This interface could not be displayed.'}</small> : !paused && <>
       {status === 'loading' && <small role="status">{ja ? 'UI を準備中…' : 'Preparing interface…'}</small>}
-      {view && <div inert={status !== 'live'}><Renderer view={view} send={e => session.current?.send(e)}/></div>}
+      {frame && <div inert={status !== 'live'}><Renderer view={frame.view} revision={frame.revision} send={e => session.current?.send(e)}/></div>}
     </>}
     <details><summary>{ja ? 'コードを表示' : 'View source'}</summary><pre><code>{source}</code></pre></details>
   </div>;

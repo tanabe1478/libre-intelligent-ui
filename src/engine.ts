@@ -4,7 +4,9 @@ import { limit, parseView, type Event } from './index.js';
 // Only evaluated inside QuickJS. No imports or host functions installed.
 const guest = `
 'use strict';
-let hooks = [], callbacks = [], cursor = 0;
+let current, staged;
+function prepare(create, saved) {
+let hooks = JSON.parse(saved), callbacks = [], cursor = 0;
 function useState(initial) {
   const slot = cursor++;
   if (slot >= hooks.length) hooks.push(typeof initial === 'function' ? initial() : initial);
@@ -12,16 +14,18 @@ function useState(initial) {
 }
 function h(kind, props, ...parts) {
   const p = props || {};
+  const key = p.key == null ? undefined : String(p.key);
   const children = parts.flat(Infinity).filter(c => c != null && typeof c !== 'boolean');
   if (['box','row','grid','card'].includes(kind)) {
-    return {kind, children: children.map(c => typeof c === 'object' ? c : {kind:'text',label:String(c)})};
+    return {kind, key, children: children.map(c => typeof c === 'object' ? c : {kind:'text',label:String(c)})};
   }
   const handler = kind === 'button' ? p.onClick : p.onChange;
   const id = typeof handler === 'function' ? callbacks.push(handler) - 1 : undefined;
-  return {kind, id, label:p.label ?? children.join(''), checked:p.checked, min:p.min ?? 0,
+  return {kind, key, id, label:p.label ?? children.join(''), checked:p.checked, min:p.min ?? 0,
     max:p.max ?? 100, step:p.step ?? 1, value:p.value, options:p.options, labels:p.labels,
     values:p.values, columns:p.columns, rows:p.rows};
 }
+const App = create(h, useState);
 function draw(event) {
   if (event) callbacks[event.id](event.value);
   cursor = 0;
@@ -29,9 +33,12 @@ function draw(event) {
   const tree = App();
   return JSON.stringify([JSON.stringify(tree), JSON.stringify(hooks)]);
 }
+staged = draw;
+return draw();
+}
 `;
 
-export async function instantiate(wasm: WebAssembly.Module, code: string, state = '[]') {
+export async function createEngine(wasm: WebAssembly.Module) {
   let deadline = Infinity;
   const vm = await QuickJS.create({ wasm, memoryLimit: 8 * 1024 * 1024, maxStackSize: 262144,
     interruptHandler: () => performance.now() >= deadline });
@@ -48,8 +55,22 @@ export async function instantiate(wasm: WebAssembly.Module, code: string, state 
       return { json: pair[0] as string, state: pair[1] as string };
     } finally { result.dispose(); }
   }
-  try {
-    const initial = run(`${guest}\nhooks=JSON.parse(${JSON.stringify(state)});\n${code}\n;draw()`);
-    return { initial, send: (event: Event) => run(`draw(${JSON.stringify(event)})`), close: () => vm.dispose() };
-  } catch (error) { vm.dispose(); throw error; }
+  vm.evalCode(guest).dispose();
+  return {
+    install(code: string, state = '[]') {
+      if (state.length > limit.state || !Array.isArray(JSON.parse(state))) throw Error('Invalid state');
+      const result = run(`prepare(function(h,useState){'use strict';\n${code}\n;return App;},${JSON.stringify(state)})`);
+      // The previous closures remain active until the new tree passes validation.
+      vm.evalCode('current = staged; staged = undefined;').dispose();
+      return result;
+    },
+    send: (event: Event) => run(`current(${JSON.stringify(event)})`),
+    close: () => vm.dispose(),
+  };
+}
+
+export async function instantiate(wasm: WebAssembly.Module, code: string, state = '[]') {
+  const engine = await createEngine(wasm);
+  try { return { ...engine, initial: engine.install(code,state) }; }
+  catch (error) { engine.close(); throw error; }
 }
