@@ -4,29 +4,42 @@ An independent open-source alternative inspired by [How we built Intelligent UI 
 
 Render an interactive answer **before the model finishes writing it**. Move the slider halfway through the stream: the total changes and your selection stays put as the chart arrives. Guest JavaScript runs in a local QuickJS/Wasm worker, never as page JavaScript. No model vendor, API key, hosted script, or iframe required.
 
-![Local playground showing an interactive trip budget](docs/playground.png)
+![Local playground showing an interactive trip budget](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/playground.png)
 
-## Run the playground
+## Install
 
-Node 24 and npm. Clone the repository, then:
-
-```sh
-npm ci
-npm run dev
-```
-
-Open the printed loopback URL. Pick **Trip budget → Replay stream** and move Travelers before the end. Try the checklist or change the billing cycle in Compare plans. The playground replays local programs, not model calls. For a static build use `npm run demo` and serve `playground/dist` over HTTP.
-
-## Install in a React 19 app
+In an existing **React 19 + Vite** app, install the prebuilt [GitHub Release](https://github.com/tanabe1478/libre-intelligent-ui/releases/tag/v0.2.0) directly. No clone, GitHub login, local build or extra Wasm setup is needed.
 
 ```sh
-# In the library checkout after npm ci:
-npm pack
-# In the React app:
-npm install /path/to/libre-intelligent-ui-0.2.0.tgz
+npm install https://github.com/tanabe1478/libre-intelligent-ui/releases/download/v0.2.0/libre-intelligent-ui-0.2.0.tgz
 ```
 
-No npm registry publication is required. React is optional for the compiler, runtime and protocol. See [Android](android/README.md) for the native Java renderer and [v0.2 architecture](docs/architecture.md) for the wire types, migration notes and tests.
+This ESM package includes TypeScript declarations. React is an optional peer: only the React entry point needs it. The compiler, protocol and runtime work independently.
+
+### First interactive answer
+
+Paste this in `src/App.tsx` of a React 19 Vite app, then run `npm run dev`. Click **Add one**. The model-authored source is a string, not a component imported into your app.
+
+```tsx
+import { LibreUI } from 'libre-intelligent-ui/react';
+import 'libre-intelligent-ui/style.css';
+
+const source = `function App() {
+  const [count, setCount] = useState(1);
+  return <box>
+    <metric>Count: {count}</metric>
+    <button onClick={() => setCount(n => n + 1)}>Add one</button>
+  </box>;
+}`;
+
+export default function App() {
+  return <LibreUI source={source} />;
+}
+```
+
+[Full entry point](examples/counter.tsx) · [Android native renderer](android/README.md) · [Runtime, protocol and host grants](docs/architecture.md) · [Releases and verification](docs/releases.md)
+
+## Stream model responses
 
 ```tsx
 import { instructions, readFence } from 'libre-intelligent-ui';
@@ -85,7 +98,7 @@ const [n, set] = useState(2);
 
 ### Worker deployment
 
-Vite production builds understand `new Worker(new URL(..., import.meta.url))`. For Vite dev in a consumer exclude `libre-intelligent-ui` from `optimizeDeps` so the worker resolves relative to the package, or copy `dist/worker.js` unchanged to your own static assets and pass a stable `workerFactory={() => new Worker('/assets/worker.js')}` (define the function once outside render). Serve same-origin JavaScript; the Wasm binary is embedded. Allow `worker-src 'self'` and `script-src 'self' 'wasm-unsafe-eval'` where applicable, including worker response headers. **Do not enable unsafe-eval.** No remote resource access is needed by the worker. Use a separate trusted security review before exposing to untrusted traffic.
+Vite production builds understand `new Worker(new URL(..., import.meta.url))`. Vite 8 dev and production are tested without special configuration. If an older bundler rewrites the worker URL, exclude `libre-intelligent-ui` from Vite's `optimizeDeps` or copy `dist/worker.js` unchanged to your own static assets and pass a stable `workerFactory={() => new Worker('/assets/worker.js')}` (define the function once outside render). Serve same-origin JavaScript; the Wasm binary is embedded. Allow `worker-src 'self'` and `script-src 'self' 'wasm-unsafe-eval'` where applicable, including worker response headers. **Do not enable unsafe-eval.** No remote resource access is needed by the worker. Use a separate trusted security review before exposing to untrusted traffic.
 
 ## Format and limits
 
@@ -95,6 +108,19 @@ Vite production builds understand `new Worker(new URL(..., import.meta.url))`. F
 * Legacy App mode re-tokenizes cumulative source and can display direct returns, early branches and JSX variables. Arbitrary JS structures may require completion. Document mode reuses completed blocks. Never evaluate compiler output in the host. The worker keeps one QuickJS VM per session, stages program updates with JSON hook state and emits revisioned patches. React and Android consume validated frames.
 * Caps: 16,000 UTF-16 code units of source and of serialized state, 48,000 for the view, 160 nodes, depth 12, 8 MiB QuickJS heap, 256 KiB guest stack. About 100 ms cooperative budget per evaluation plus a host worker deadline (5 s first request, then 1 s). Up to four active visible-first workers per module. These are not OS process memory limits. Long streams recompile at most roughly every 80 ms plus the final revision. No automatic remote fallback.
 * On failure, keep the surrounding text, show a local error and allow a retry. Guest code can provide misleading information. This is defense in depth, not a security certification. The product integrating it owns model policies, data minimization, resource budgets and any real-world action.
+
+## Run the playground from source
+
+With Node 24 and npm:
+
+```sh
+git clone https://github.com/tanabe1478/libre-intelligent-ui.git
+cd libre-intelligent-ui
+npm ci
+npm run dev
+```
+
+Open the printed loopback URL. Pick **Trip budget → Replay stream** and move Travelers before the end. The playground replays local programs, not model calls. For a static build use `npm run demo` and serve `playground/dist` over HTTP.
 
 ## Verification and background
 

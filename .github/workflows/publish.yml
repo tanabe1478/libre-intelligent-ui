@@ -1,0 +1,38 @@
+name: Publish to npm
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of the verified npm archive (run this workflow on the release tag)
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  npm:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'tanabe1478/libre-intelligent-ui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          archive="libre-intelligent-ui-${GITHUB_REF_NAME#v}.tgz"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$archive"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$archive" | sha256sum --check
+          tar -xOf "$archive" package/package.json | node -e '
+            const p = JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+            if (p.name !== "libre-intelligent-ui" || `v${p.version}` !== process.env.GITHUB_REF_NAME) process.exit(1);'
+      - name: Publish through npm Trusted Publishing (OIDC)
+        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org/

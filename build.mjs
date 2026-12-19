@@ -4,6 +4,7 @@ const binary = await readFile(new URL(import.meta.resolve('quickjs-wasi/quickjs.
 const bundle = await build({ entryPoints: ['src/worker.ts'], bundle: true, platform: 'browser', format: 'iife', minify: true,
   metafile: true, outfile: 'dist/worker.js', define: { WASM_BASE64: JSON.stringify(binary.toString('base64')) } });
 await copyFile('src/style.css', 'dist/style.css');
+await writeFile('dist/style.css.d.ts', 'export {};\n');
 const deps = new Set([...Object.keys(bundle.metafile.inputs).map(file => file.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean)]);
 let notices = '';
 for (const dep of [...deps].sort()) {

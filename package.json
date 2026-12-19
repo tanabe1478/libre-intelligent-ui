@@ -4,10 +4,25 @@
   "description": "Stream interactive JSX answers into native React controls with a local QuickJS sandbox",
   "type": "module",
   "license": "MIT",
-  "repository": "github:tanabe1478/libre-intelligent-ui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanabe1478/libre-intelligent-ui.git"
+  },
+  "homepage": "https://github.com/tanabe1478/libre-intelligent-ui#readme",
+  "bugs": "https://github.com/tanabe1478/libre-intelligent-ui/issues",
+  "keywords": ["generative-ui", "streaming", "jsx", "react", "quickjs", "webassembly"],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": ["./dist/style.css", "./dist/worker.js"],
   "files": [
     "dist",
-    "docs",
+    "docs/*.md",
+    "docs/QuickJS-LICENSE",
+    "examples/counter.tsx",
     "android/src",
     "android/README.md",
     "NOTICE.md"
@@ -20,11 +35,15 @@
     "./compiler": "./dist/compiler.js",
     "./react": "./dist/react.js",
     "./worker.js": "./dist/worker.js",
-    "./style.css": "./dist/style.css"
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    }
   },
   "scripts": {
     "build": "tsc && node build.mjs",
     "prepack": "npm run build",
+    "test:package": "node test/package.mjs",
     "test": "npm run build && node --test test/*.test.mjs",
     "dev": "npm run build && vite playground --host 127.0.0.1",
     "demo": "npm run build && vite build playground --base ./",
@@ -36,16 +55,21 @@
   "peerDependencies": {
     "react": ">=19 <20"
   },
-  "peerDependenciesMeta": { "react": { "optional": true } },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "dependencies": {
-    "quickjs-wasi": "3.6.2",
     "acorn": "^8.15.0",
     "acorn-jsx": "^5.3.2",
+    "quickjs-wasi": "3.6.2",
     "sucrase": "3.35.1"
   },
   "devDependencies": {
     "@types/node": "^24",
     "@types/react": "^19",
+    "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
     "react": "^19",

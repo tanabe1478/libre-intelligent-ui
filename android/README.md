@@ -1,6 +1,6 @@
 # Android renderer (API 26+)
 
-![Android API 36 emulator after changing a streaming answer](../docs/android.png)
+![Android API 36 emulator after changing a streaming answer](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/android.png)
 
 `src/org/libreui/LibreView.java` is a dependency-free native Android View, not a WebView. Include `android/src` as a Java source directory in your Android project, or copy the file with its license. The npm tarball includes the source. It does not install a Gradle plugin, JS runtime or network client.
 
