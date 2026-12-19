@@ -1,6 +1,6 @@
 # What is public, and what Libre implements independently
 
-Design review before implementation · 2026-12-19
+Design review before implementation · 2026-12-19. See [the 0.2 implementation](architecture.md) for the subsequent Android renderer, protocol, streaming format and opt-in host grants.
 
 ## Evidence
 

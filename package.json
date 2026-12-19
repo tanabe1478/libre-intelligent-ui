@@ -8,6 +8,8 @@
   "files": [
     "dist",
     "docs",
+    "android/src",
+    "android/README.md",
     "NOTICE.md"
   ],
   "exports": {
@@ -27,12 +29,14 @@
     "dev": "npm run build && vite playground --host 127.0.0.1",
     "demo": "npm run build && vite build playground --base ./",
     "e2e": "npm run demo && node test/browser.mjs",
+    "android:smoke": "npm run build && node android/test/smoke.mjs",
     "bench": "npm run build && node benchmarks/stream.mjs",
     "evaluate": "npm run build && node evaluations/run.mjs"
   },
   "peerDependencies": {
     "react": ">=19 <20"
   },
+  "peerDependenciesMeta": { "react": { "optional": true } },
   "dependencies": {
     "quickjs-wasi": "3.6.2",
     "acorn": "^8.15.0",

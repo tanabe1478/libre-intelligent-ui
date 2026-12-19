@@ -13,5 +13,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node evaluations/run.mjs
+      - run: node benchmarks/stream.mjs
       - run: npm run e2e
       - run: npm pack

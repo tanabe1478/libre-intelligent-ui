@@ -55,10 +55,12 @@ export function connect(worker: Worker, commit: (next: Snapshot) => void, fail: 
           // Only carry queued clicks across a render for an explicitly keyed,
           // still-identical control. Never reinterpret a positional click.
           const before = indexTree(frame.view), after = indexTree(next.view);
+          const structural = data.delta.patches.some((patch: { op: string }) => patch.op === 'order');
           events = events.flatMap(input => {
             const a = before.get(input.target), b = after.get(input.target);
             if (!a || !b || !('id' in a) || !('id' in b) || a.kind !== b.kind || a.label !== b.label) return [];
-            if (!a.key && !(a.kind === 'slider' && a.id === b.id)) return [];
+            // Preserve the trailing value of a drag, not an event from a removed row.
+            if (!a.key && !(a.kind === 'slider' && b.kind === 'slider' && !structural && a.id === b.id && a.min === b.min && a.max === b.max && a.step === b.step)) return [];
             const updated = { ...input, revision: next.revision };
             return resolveInput(next,updated) ? [updated] : [];
           });

@@ -20,10 +20,13 @@ Open the printed loopback URL. Pick **Trip budget → Replay stream** and move T
 ## Install in a React 19 app
 
 ```sh
-npm install https://github.com/tanabe1478/libre-intelligent-ui/releases/download/v0.1.0/libre-intelligent-ui-0.1.0.tgz
+# In the library checkout after npm ci:
+npm pack
+# In the React app:
+npm install /path/to/libre-intelligent-ui-0.2.0.tgz
 ```
 
-Or run `npm pack` here and `npm install /path/to/libre-intelligent-ui-0.1.0.tgz` in the consumer. This release does not require an npm registry publication.
+No npm registry publication is required. React is optional for the compiler, runtime and protocol. See [Android](android/README.md) for the native Java renderer and [v0.2 architecture](docs/architecture.md) for the wire types, migration notes and tests.
 
 ```tsx
 import { instructions, readFence } from 'libre-intelligent-ui';
@@ -63,6 +66,23 @@ function App() {
 
 `instructions('custom-fence')` and `readFence(raw, pending, ['custom-fence'])` support host aliases. `locale="ja"` translates the frame controls. Theme with `--liui-accent`, `--liui-border`, `--liui-bg` on an ancestor. Keep attribution and app approvals outside the generated view.
 
+### Mixed document mode
+
+Choose **Mixed document** in the playground. `documentInstructions()` describes `libre-md` to a model. `readFence` recognizes it by default and sets `format="document"`. Pass cumulative content to React or use `createCompiler('document').push(chunk, done)` for a delta stream. Markdown here is a deliberately small, line-based subset: headings, bullets, dividers, literal code blocks and plain paragraphs, not arbitrary MDX. Standalone JSX trees can span lines. Use `~~~ui-script` for closed JS declarations. For ordinary Markdown outside a widget, keep your existing parser.
+
+````markdown
+```libre-md
+## Cost per group
+~~~ui-script
+const [n, set] = useState(2);
+~~~
+<slider key="people" min={1} max={8} value={n} onChange={set}>Travelers</slider>
+<metric>{n * 5} USD</metric>
+---
+- Includes admission only.
+```
+````
+
 ### Worker deployment
 
 Vite production builds understand `new Worker(new URL(..., import.meta.url))`. For Vite dev in a consumer exclude `libre-intelligent-ui` from `optimizeDeps` so the worker resolves relative to the package, or copy `dist/worker.js` unchanged to your own static assets and pass a stable `workerFactory={() => new Worker('/assets/worker.js')}` (define the function once outside render). Serve same-origin JavaScript; the Wasm binary is embedded. Allow `worker-src 'self'` and `script-src 'self' 'wasm-unsafe-eval'` where applicable, including worker response headers. **Do not enable unsafe-eval.** No remote resource access is needed by the worker. Use a separate trusted security review before exposing to untrusted traffic.
@@ -71,10 +91,11 @@ Vite production builds understand `new Worker(new URL(..., import.meta.url))`. F
 
 * Use one synchronous `function App()` with a direct JSX return. Hooks use fixed, unconditional order and JSON-serializable state. No React imports, fragments, async jobs, DOM, CSS, network, storage, tool calls or arbitrary actions. Keep rendering pure: revisions re-run initial program logic. Use stable positions, not reordered conditional hooks.
 * `box`, `row`, `grid`, `card` contain elements. `title`, `text`, `caption`, `badge`, `metric` contain text. `button` takes `onClick`; `checkbox` takes `checked`; `slider` takes `min/max/step/value`; `select` takes string `options/value`. Inputs call `onChange(value)`, **not** a DOM event. `progress` takes `value/max`, `bars` uses `labels/values`, `table` uses `columns/rows`. Use plain text children for labels. See [runnable examples](playground/examples.js).
-* `libre-intelligent-ui/compiler` exposes `compile(source, streaming)` for controlled environments. It tokenizes bounded cumulative source, temporarily closes open JSX and waits at incomplete expressions. It is not a resumable parser. Arbitrary JS structures may require a complete program. Never evaluate the returned JS in the host. The browser worker coalesces revisions, applies the latest valid state in a fresh VM and commits only validated frames. React reconciles stable siblings. `parseView` and `View` are framework-neutral; only the web renderer ships today.
+* Use `key={item.id}` for dynamic siblings. `toggle` is a switch; `code` and `divider` display static content. `action` and `resource` are denied unless the host grants a name. See [capabilities](docs/architecture.md#capabilities) before enabling any grants.
+* Legacy App mode re-tokenizes cumulative source and can display direct returns, early branches and JSX variables. Arbitrary JS structures may require completion. Document mode reuses completed blocks. Never evaluate compiler output in the host. The worker keeps one QuickJS VM per session, stages program updates with JSON hook state and emits revisioned patches. React and Android consume validated frames.
 * Caps: 16,000 UTF-16 code units of source and of serialized state, 48,000 for the view, 160 nodes, depth 12, 8 MiB QuickJS heap, 256 KiB guest stack. About 100 ms cooperative budget per evaluation plus a host worker deadline (5 s first request, then 1 s). Up to four active visible-first workers per module. These are not OS process memory limits. Long streams recompile at most roughly every 80 ms plus the final revision. No automatic remote fallback.
 * On failure, keep the surrounding text, show a local error and allow a retry. Guest code can provide misleading information. This is defense in depth, not a security certification. The product integrating it owns model policies, data minimization, resource budgets and any real-world action.
 
 ## Verification and background
 
-`npm test` builds and exercises compiler boundaries, state transfer, limits, schema and examples. `npm run e2e` builds the production playground and uses installed Chrome (`BROWSER_CHANNEL=msedge` for Edge) to verify early interaction, keyboard focus, state, narrow layout and error recovery. [Research and design rationale](docs/research.md) distinguishes published ideas from our implementation. [Third-party notices](NOTICE.md).
+`npm run bench` measures streaming; `npm run evaluate` checks example responses; `npm run android:smoke` requires a disposable emulator. `npm test` builds and exercises compiler boundaries, state transfer, limits, schema and examples. `npm run e2e` builds the production playground and uses installed Chrome (`BROWSER_CHANNEL=msedge` for Edge) to verify early interaction, keyboard focus, state, narrow layout and error recovery. [Research and design rationale](docs/research.md) distinguishes published ideas from our implementation. [Third-party notices](NOTICE.md).
