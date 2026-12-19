@@ -1,10 +1,22 @@
 # Libre Intelligent UI
 
-An independent open-source alternative inspired by [How we built Intelligent UI in ChatGPT](https://openai.com/index/how-we-built-intelligent-ui/). Not affiliated with or endorsed by OpenAI. MIT licensed, experimental, **not** wire-compatible with ChatGPT.
+**Turn a streaming model response into controls people can use before the answer is complete.**
 
-Render an interactive answer **before the model finishes writing it**. Move the slider halfway through the stream: the total changes and your selection stays put as the chart arrives. Guest JavaScript runs in a local QuickJS/Wasm worker, never as page JavaScript. No model vendor, API key, hosted script, or iframe required.
+In the trip planner below, the model suggests three travelers. Change that to four while the response is streaming. The total updates to **$372**, and the chart that arrives later uses your choice: **$180** for lodging and **$192** for rail tickets.
 
-![Local playground showing an interactive trip budget](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/playground.png)
+[Try the playground](#run-the-playground-from-source) · [Install](#install) · [Stream an answer](#stream-model-responses) · [See it in Dolphin](#in-a-chat-app-dolphin) · [Android](android/README.md)
+
+![Trip budget in the local playground. The source initializes three travelers, but the rendered controls retain four, with a group total of $372 and $93 per person.](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/playground.png)
+
+The model supplies **text**, not a React component to import. A local QuickJS/Wasm worker evaluates the guest program. React renders validated controls and sends input changes back to the worker. The playground needs no model account, API key, hosted script or iframe.
+
+| Choose | When you want | Example |
+| --- | --- | --- |
+| [`libre-ui`](#stream-model-responses) | One self-contained JSX answer with local state | A budget calculator, checklist or plan comparison |
+| [`libre-md`](#mixed-document-mode) | Prose and controls that share state across blocks | A price explanation with optional extras |
+| Ordinary Markdown | An answer that needs no interaction | A summary or a code sample |
+
+**Experimental · MIT licensed.** Inspired by [How we built Intelligent UI in ChatGPT](https://openai.com/index/how-we-built-intelligent-ui/). Independent, not affiliated with or endorsed by OpenAI, and not wire-compatible with ChatGPT.
 
 ## Install
 
@@ -42,11 +54,12 @@ export default function App() {
 ## Stream model responses
 
 ```tsx
-import { instructions, readFence } from 'libre-intelligent-ui';
+import { instructions, documentInstructions, readFence } from 'libre-intelligent-ui';
 import { LibreUI } from 'libre-intelligent-ui/react';
 import 'libre-intelligent-ui/style.css';
 
-export const modelInstructions = instructions(); // include in your model context
+// Include both formats in the model context, or use instructions() for JSX alone.
+export const modelInstructions = [instructions(), documentInstructions()].join('\n\n');
 
 // Your Markdown parser supplies the raw fenced block including delimiters.
 // id must identify the answer AND block, not the current source text.
@@ -58,7 +71,11 @@ export function AnswerBlock({ id, block, pending }: {
 }
 ```
 
-Keep rendering prose with your usual Markdown renderer (raw HTML disabled). Only send assistant-authored top-level fences to `readFence`. Supply the **cumulative** source, not individual deltas. Set `pending=false` on completion. Use a new key for a replacement, retry, or a different answer. If the host remounts when a live reply becomes a saved message, keep `onSnapshot` values in memory per answer/block and pass back `restore` for that same answer only. Snapshots are untrusted and may contain sensitive content. Never use them to authorize an action.
+Three details keep the controls usable as the stream grows:
+
+1. **Pass the complete block so far.** Send only assistant-authored, top-level fences to `readFence`. Keep raw HTML disabled in the surrounding Markdown renderer. Set `pending=false` when the stream ends.
+2. **Keep the React key stable.** Identify the answer and the block, not the current source text. Give retries, replacements and different answers new keys.
+3. **Handle remounts explicitly.** If a live answer remounts when saved, keep `onSnapshot` values in memory per answer and block. Pass `restore` only to that same block. Snapshots may contain sensitive data. Treat them as untrusted and never use them to authorize an action.
 
 Example model response:
 
@@ -81,20 +98,26 @@ function App() {
 
 ### Mixed document mode
 
-Choose **Mixed document** in the playground. `documentInstructions()` describes `libre-md` to a model. `readFence` recognizes it by default and sets `format="document"`. Pass cumulative content to React or use `createCompiler('document').push(chunk, done)` for a delta stream. Markdown here is a deliberately small, line-based subset: headings, bullets, dividers, literal code blocks and plain paragraphs, not arbitrary MDX. Standalone JSX trees can span lines. Use `~~~ui-script` for closed JS declarations. For ordinary Markdown outside a widget, keep your existing parser.
+Select **Mixed document** in the playground and switch on **Include breakfast**. The price changes from $35 to $45. The pickup note and bookmark button in the screenshot are supplied by the demo host, not privileges of the generated code.
+
+![Mixed document in the playground: Markdown and JSX source beside the rendered weekend pass with breakfast enabled, a 45 USD total and a host-provided pickup note.](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/mixed-document.png)
+
+This version works **without host grants**:
 
 ````markdown
 ```libre-md
-## Cost per group
+## Weekend pass
 ~~~ui-script
-const [n, set] = useState(2);
+const [extra, set] = useState(false);
 ~~~
-<slider key="people" min={1} max={8} value={n} onChange={set}>Travelers</slider>
-<metric>{n * 5} USD</metric>
+<toggle checked={extra} onChange={set}>Include breakfast</toggle>
+<metric>{extra ? 45 : 35} USD</metric>
 ---
-- Includes admission only.
+- Breakfast is $10 per person.
 ```
 ````
+
+`documentInstructions()` describes the format to a model. `readFence` recognizes it by default and sets `format="document"`. Pass cumulative content to React, or use `createCompiler('document').push(chunk, done)` for a delta stream. The Markdown subset supports headings, bullets, dividers, literal code blocks and plain paragraphs, not arbitrary MDX. Standalone JSX trees can span lines. Close each `~~~ui-script` block before using its declarations.
 
 ### Worker deployment
 
@@ -108,6 +131,21 @@ Vite production builds understand `new Worker(new URL(..., import.meta.url))`. V
 * Legacy App mode re-tokenizes cumulative source and can display direct returns, early branches and JSX variables. Arbitrary JS structures may require completion. Document mode reuses completed blocks. Never evaluate compiler output in the host. The worker keeps one QuickJS VM per session, stages program updates with JSON hook state and emits revisioned patches. React and Android consume validated frames.
 * Caps: 16,000 UTF-16 code units of source and of serialized state, 48,000 for the view, 160 nodes, depth 12, 8 MiB QuickJS heap, 256 KiB guest stack. About 100 ms cooperative budget per evaluation plus a host worker deadline (5 s first request, then 1 s). Up to four active visible-first workers per module. These are not OS process memory limits. Long streams recompile at most roughly every 80 ms plus the final revision. No automatic remote fallback.
 * On failure, keep the surrounding text, show a local error and allow a retry. Guest code can provide misleading information. This is defense in depth, not a security certification. The product integrating it owns model policies, data minimization, resource budgets and any real-world action.
+
+## In a chat app: Dolphin
+
+[Dolphin](https://github.com/tanabe1478/dolphin) shows how a host can combine renderers in one reply. In this sample, **Take the train** changes the two totals in a `libre-md` block. The chart underneath is a separate breakdown of the train itinerary. It stays on that scenario even when the traveler switches to a car.
+
+![A sample Dolphin answer with a Libre UI travel toggle and two totals above a separate Dolphin donut chart of rail and lodging costs.](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/dolphin.png)
+
+**Only the upper widget comes from this package.** Dolphin routes two additional JSON formats to its own renderers:
+
+| Dolphin format | What the host adds |
+| --- | --- |
+| `dolphin-viz` | Charts, diagrams, searchable tables, editable schedules and expanded views |
+| `dolphin-app` | Numeric simulations, SVG and Canvas scenes, playback and locally saved versions |
+
+These are **not** aliases for `libre-ui`. To implement a similar split, dispatch on the fence name before calling `readFence`. See [Dolphin’s renderer](https://github.com/tanabe1478/dolphin/blob/b58c6a9b2a5402cf50e727a4ee6c42902ff5737a/ui/Markdown.tsx) and [desktop examples](https://github.com/tanabe1478/dolphin/blob/b58c6a9b2a5402cf50e727a4ee6c42902ff5737a/docs/desktop.md).
 
 ## Run the playground from source
 
