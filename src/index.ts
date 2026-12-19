@@ -1,0 +1,89 @@
+export const limit = { source: 16000, output: 48000, state: 16000, nodes: 160, depth: 12 } as const;
+// Feed only top-level fenced blocks identified by the host Markdown parser.
+export function readFence(block: string, streaming = false, languages = ['libre-ui']) {
+  const start = /^```([a-z][a-z0-9-]*)[ \t]*\r?\n/.exec(block);
+  if (!start || !languages.includes(start[1])) return;
+  const body = block.slice(start[0].length);
+  const closing = /^ {0,3}```[ \t]*\r?$/m.exec(body);
+  if (closing) {
+    if (body.slice(closing.index + closing[0].length).trim()) return;
+    return { source: body.slice(0, closing.index).replace(/\r?\n$/, ''), streaming: false };
+  }
+  if (streaming) return { source: body.replace(/\r?\n {0,3}`{0,2}$/, ''), streaming: true };
+}
+
+export const catalog = {
+  box: 'vertical stack', row: 'wrapping row', grid: 'responsive columns', card: 'bordered group',
+  text: 'plain text', title: 'heading', badge: 'short status', metric: 'large number', caption: 'secondary text',
+  button: 'onClick()', checkbox: 'checked onChange(boolean)', slider: 'min max step value onChange(number)',
+  select: 'options={arrayOfStrings} value onChange(string)', progress: 'value max',
+  bars: 'labels={strings} values={nonnegativeNumbers}', table: 'columns={strings} rows={arrayOfArraysOfStringsOrNumbers}',
+};
+export function instructions(fence = 'libre-ui') {
+  if (!/^[a-z][a-z0-9-]{0,39}$/.test(fence)) throw Error('Invalid fence');
+  return `Use ordinary Markdown for simple answers. For comparisons, checklists or what-if questions where interaction helps, first give a useful text summary, then an automatically displayed fenced ${fence} block. No installation instructions. Write synchronous JS function App() returning one lowercase JSX tree. Define logic before return, useState(JSON value) in fixed order, stable siblings, plain text labels inside leaves, units and sensible defaults. No imports, secrets, tools, network, DOM, HTML, style, approvals or external actions. State is temporary. Only these components:\n${Object.entries(catalog).map(([k,v]) => `${k}: ${v}`).join('; ')}.\n\`\`\`${fence}\nfunction App(){const [n,set]=useState(2);return <box><slider min={1} max={10} value={n} onChange={set}>People</slider><metric>{n*5} USD</metric></box>}\n\`\`\``;
+}
+export type Event = { id: number; value?: string | boolean | number };
+export type View =
+  | { kind: 'box'|'row'|'card'|'grid'; children: View[] }
+  | { kind: 'text'|'title'|'caption'|'metric'|'badge'; label: string }
+  | { kind: 'progress'; label: string; value: number; max: number }
+  | { kind: 'button'; label: string; id: number }
+  | { kind: 'checkbox'; label: string; id: number; checked: boolean }
+  | { kind: 'slider'; label: string; id: number; value: number; min: number; max: number; step: number }
+  | { kind: 'select'; label: string; id: number; options: string[]; value: string }
+  | { kind: 'bars'; label: string; labels: string[]; values: number[] }
+  | { kind: 'table'; label: string; columns: string[]; rows: string[][] };
+
+function assert(ok: unknown): asserts ok { if (!ok) throw Error('Invalid UI'); }
+function number(x: unknown): number { assert(typeof x === 'number' && Number.isFinite(x)); return x; }
+function text(x: unknown): string { assert(typeof x === 'string' && x.length <= 4000); return x; }
+function list(x: unknown, max = 50): unknown[] { assert(Array.isArray(x) && x.length && x.length <= max); return x; }
+/** Rebuild the allowlisted tree. Never spread input properties into host elements. */
+export function parseView(json: string): View {
+  assert(typeof json === 'string' && json.length <= limit.output);
+  let budget: number = limit.nodes;
+  function read(raw: unknown, depth: number): View {
+    assert(raw && typeof raw === 'object' && --budget >= 0 && depth <= limit.depth);
+    const p = raw as Record<string, unknown>, kind = p.kind;
+    if (kind === 'box' || kind === 'row' || kind === 'card' || kind === 'grid') {
+      assert(Array.isArray(p.children));
+      return { kind, children: p.children.map(x => read(x, depth + 1)) };
+    }
+    const label = text(p.label);
+    if (kind === 'text' || kind === 'title' || kind === 'caption' || kind === 'badge' || kind === 'metric') return { kind, label };
+    assert(label.trim());
+    if (kind === 'table') {
+      const columns = list(p.columns, 10).map(text);
+      const rows = list(p.rows).map(row => {
+        assert(Array.isArray(row) && row.length === columns.length);
+        return row.map(x => typeof x === 'number' ? String(number(x)) : text(x));
+      });
+      return { kind, label, columns, rows };
+    }
+    if (kind === 'bars') {
+      const labels = list(p.labels).map(text), values = list(p.values).map(number);
+      assert(labels.length === values.length && values.every(x => x >= 0));
+      return { kind, label, labels, values };
+    }
+    if (kind === 'progress') {
+      const value = number(p.value), max = number(p.max);
+      assert(max > 0 && value >= 0 && value <= max);
+      return { kind, label, value, max };
+    }
+    const id = number(p.id);
+    assert(Number.isInteger(id) && id >= 0 && id < limit.nodes);
+    if (kind === 'button') return { kind, label, id };
+    if (kind === 'checkbox') { assert(typeof p.checked === 'boolean'); return { kind, label, id, checked: p.checked }; }
+    if (kind === 'select') {
+      const options = list(p.options).map(text), value = text(p.value);
+      assert(options.includes(value));
+      return { kind, label, id, options, value };
+    }
+    assert(kind === 'slider');
+    const min = number(p.min), max = number(p.max), step = number(p.step), value = number(p.value);
+    assert(step > 0 && min < max && min <= value && value <= max);
+    return { kind, label, id, min, max, step, value };
+  }
+  return read(JSON.parse(json), 0);
+}

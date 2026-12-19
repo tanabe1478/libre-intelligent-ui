@@ -1,0 +1,47 @@
+{
+  "name": "libre-intelligent-ui",
+  "version": "0.1.0",
+  "description": "Stream interactive JSX answers into native React controls with a local QuickJS sandbox",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:tanabe1478/libre-intelligent-ui",
+  "files": [
+    "dist",
+    "docs",
+    "NOTICE.md"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./compiler": "./dist/compiler.js",
+    "./react": "./dist/react.js",
+    "./worker.js": "./dist/worker.js",
+    "./style.css": "./dist/style.css"
+  },
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "dev": "npm run build && vite playground --host 127.0.0.1",
+    "demo": "npm run build && vite build playground --base ./",
+    "e2e": "npm run demo && node test/browser.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=19 <20"
+  },
+  "dependencies": {
+    "acorn": "^8.15.0",
+    "acorn-jsx": "^5.3.2",
+    "sucrase": "3.35.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "quickjs-wasi": "3.6.2",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.9",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,25 @@
+.liui { --ink: var(--liui-accent, #147865); --line: var(--liui-border, color-mix(in srgb,currentColor 18%, transparent)); background:var(--liui-bg,transparent); color:inherit; border:1px solid var(--line); border-radius:14px; margin-block:12px; padding:16px; display:grid; gap:14px; line-height:1.5; overflow-wrap:anywhere; accent-color:var(--ink); contain:content }
+.liui *, .liui { min-width:0; box-sizing:border-box; max-width:100% }
+.liui-top, .liui-row, .liui label { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.liui-top { justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:9px }
+.liui :is(small,summary,.liui-caption) { color:inherit; opacity:.8; font-size:.85em }
+.liui :is(button,select) { font:inherit; padding:7px 13px; color:inherit; border:1px solid var(--line); border-radius:9px; background:transparent; cursor:pointer }
+.liui button:hover { border-color:var(--ink) }
+.liui :focus-visible { outline:2px solid var(--ink); outline-offset:2px }
+.liui-top button { padding:4px 8px; font-size:12px }
+.liui :is(.liui-card,.liui-box,.liui-grid) { display:grid; gap:12px; align-content:start }
+.liui-row > :is(.liui-card,.liui-box) { flex:1 1 140px }
+.liui-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)) }
+.liui-card { padding:14px; border:1px solid var(--line); border-radius:12px }
+.liui-title { font-size:1.12em }
+.liui-metric { font-size:1.7em; font-weight:650; font-variant-numeric:tabular-nums }
+.liui-badge { justify-self:start; color:var(--ink); border:1px solid currentColor; border-radius:999px; padding:2px 9px; font-size:.85em }
+.liui label { min-height:36px; cursor:pointer; color:inherit }
+.liui :is(input[type=range],progress) { width:auto; flex:1 1 100px; accent-color:var(--ink); padding:0 }
+.liui input[type=checkbox] { width:18px; height:18px; margin:0 }
+.liui figure { margin:0 }
+.liui .liui-scroll, .liui pre { overflow:auto; max-height:42vh }
+.liui table { border-collapse:collapse; width:100% }
+.liui :is(th,td,caption) { padding:6px; border-bottom:1px solid var(--line); text-align:start }
+.liui summary { cursor:pointer }
+.liui > div[inert], .liui > div:not(.liui-top) { max-height:65vh; overflow:auto; padding:3px }
