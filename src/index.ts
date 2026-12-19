@@ -1,5 +1,5 @@
 export { describeGrants, type Grants } from './capabilities.js';
-export const limit = { source: 16000, output: 48000, state: 16000, nodes: 160, depth: 12 } as const;
+export const limit = { source: 16000, output: 48000, text: 4000, state: 16000, nodes: 160, depth: 12 } as const;
 // Feed only top-level fenced blocks identified by the host Markdown parser.
 export function readFence(block: string, streaming = false, languages = ['libre-ui', 'libre-md']) {
   const start = /^```([a-z][a-z0-9-]*)[ \t]*\r?\n/.exec(block);
@@ -23,12 +23,13 @@ export const catalog = {
   select: 'options={arrayOfStrings} value onChange(string)', progress: 'value max',
   bars: 'labels={strings} values={nonnegativeNumbers}', table: 'columns={strings} rows={arrayOfArraysOfStringsOrNumbers}',
 };
+const labeling = 'Give button, checkbox, toggle, slider, select, progress, bars and table a nonempty plain text label in the user’s language between the tags. Do not self-close them. Examples: <progress value={1} max={3}>Completed</progress>, <bars labels={["A"]} values={[5]}>Cost</bars>, <table columns={["Name"]} rows={[["Ana"]]}>Members</table>.';
 export function instructions(fence = 'libre-ui') {
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(fence)) throw Error('Invalid fence');
-  return `Use ordinary Markdown for simple answers. For comparisons, checklists or what-if questions where interaction helps, first give a useful text summary, then an automatically displayed fenced ${fence} block. No installation instructions. Write synchronous JS function App() returning one lowercase JSX tree. Define logic before return, useState(JSON value) in fixed order, stable key={item.id} for dynamic siblings, plain text labels inside leaves, units and sensible defaults. No imports, secrets, tools, network, DOM, HTML, style, approvals or external actions. State is temporary. Only these components:\n${Object.entries(catalog).filter(([name]) => !['action','resource'].includes(name)).map(([k,v]) => `${k}: ${v}`).join('; ')}.\n\`\`\`${fence}\nfunction App(){const [n,set]=useState(2);return <box><slider min={1} max={10} value={n} onChange={set}>People</slider><metric>{n*5} USD</metric></box>}\n\`\`\``;
+  return `Use ordinary Markdown for simple answers. For comparisons, checklists or what-if questions where interaction helps, first give a useful text summary, then an automatically displayed fenced ${fence} block. No installation instructions. Write synchronous JS function App() returning one lowercase JSX tree. Define logic before return, useState(JSON value) in fixed order, stable key={item.id} for dynamic siblings, units and sensible defaults. ${labeling} No imports, secrets, tools, network, DOM, HTML, style, approvals or external actions. State is temporary. Only these components:\n${Object.entries(catalog).filter(([name]) => !['action','resource'].includes(name)).map(([k,v]) => `${k}: ${v}`).join('; ')}.\n\`\`\`${fence}\nfunction App(){const [n,set]=useState(2);return <box><slider min={1} max={10} value={n} onChange={set}>People</slider><metric>{n*5} USD</metric></box>}\n\`\`\``;
 }
 export function documentInstructions() {
-  return `Prefer short Markdown. For prose interleaved with local interactive controls, use one fenced libre-md block. Inside it write one Markdown heading, paragraph, list item or JSX tree per line; put each state declaration before its first use in a closed ~~~ui-script block. Share useState in fixed order. No imports, HTML, external actions or network. Give changing siblings stable keys. Only use ${Object.keys(catalog).filter(k => !['action','resource'].includes(k)).join(', ')}. Example:\n\`\`\`libre-md\n## Estimated cost\n~~~ui-script\nconst [n,set]=useState(2);\n~~~\n<slider value={n} onChange={set}>People</slider>\n<metric>{n*5} USD</metric>\n---\n- Each ticket costs $5.\n\`\`\``;
+  return `Prefer short Markdown. For prose interleaved with local interactive controls, use one fenced libre-md block. Inside it write one Markdown heading, paragraph, list item or JSX tree per line; put each state declaration before its first use in a closed ~~~ui-script block. Share useState in fixed order. No imports, HTML, external actions or network. Give changing siblings stable keys. ${labeling} Only use ${Object.keys(catalog).filter(k => !['action','resource'].includes(k)).join(', ')}. Example:\n\`\`\`libre-md\n## Estimated cost\n~~~ui-script\nconst [n,set]=useState(2);\n~~~\n<slider value={n} onChange={set}>People</slider>\n<metric>{n*5} USD</metric>\n---\n- Each ticket costs $5.\n\`\`\``;
 }
 export type Event = { id: number; value?: string | boolean | number };
 export type View = { key?: string } & (
@@ -46,7 +47,7 @@ export type View = { key?: string } & (
 
 function assert(ok: unknown): asserts ok { if (!ok) throw Error('Invalid UI'); }
 function number(x: unknown): number { assert(typeof x === 'number' && Number.isFinite(x)); return x; }
-function text(x: unknown): string { assert(typeof x === 'string' && x.length <= 4000); return x; }
+function text(x: unknown): string { assert(typeof x === 'string' && x.length <= limit.text); return x; }
 function list(x: unknown, max = 50): unknown[] { assert(Array.isArray(x) && x.length && x.length <= max); return x; }
 /** Rebuild the allowlisted tree. Never spread input properties into host elements. */
 export function parseView(json: string): View {

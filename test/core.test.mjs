@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { instructions, parseView, readFence } from 'libre-intelligent-ui';
+import { documentInstructions, instructions, parseView, readFence } from 'libre-intelligent-ui';
 import { compile } from 'libre-intelligent-ui/compiler';
 import { instantiate } from '../dist/engine.js';
 import { examples } from '../playground/examples.js';
@@ -51,6 +51,24 @@ test('no ambient host capabilities and no untrusted DOM properties',async()=>{
   assert.deepEqual(parseView(vm.initial.json),{kind:'text',label:Array(8).fill('undefined').join(',')});
   vm.close();
   assert.deepEqual(parseView('{"kind":"text","label":"<i>","onClick":1,"style":{}}'),{kind:'text',label:'<i>'});
+});
+
+test('both generation formats teach nonempty labels and runnable passive displays',()=>{
+  for (const prompt of [instructions(),documentInstructions()]) {
+    for (const tag of ['progress','bars','table']) assert.match(prompt,new RegExp(`<${tag} [^>]+>[^<]+</${tag}>`));
+  }
+});
+
+test('only passive displays get default captions; controls and invalid data still fail closed',async()=>{
+  const vm = await start(`function App(){return <box><progress value={2}/><bars labels={['A']} values={[1]}/>
+    <table columns={['A']} rows={[[1]]}> </table><progress value={1}>Custom</progress></box>}`);
+  try { assert.deepEqual(parseView(vm.initial.json).children.map(x=>x.label),['Progress','Comparison','Data','Custom']); }
+  finally { vm.close(); }
+  for (const invalid of ['<button onClick={()=>{}}/>','<slider value={2} onChange={()=>{}}/>',
+    '<progress value={-1}/>', '<bars labels={["A"]} values={[]}/>', '<table columns={["A"]} rows={[[1,2]]}/>']) {
+    await assert.rejects(start(`function App(){return ${invalid}}`),/Invalid UI/);
+  }
+  assert.throws(()=>parseView('{"kind":"progress","label":"","value":1,"max":2}'),/Invalid UI/);
 });
 
 test('invalid data and resource overruns fail closed', async()=>{

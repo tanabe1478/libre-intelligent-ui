@@ -48,7 +48,7 @@ export function LibreUI({ source, streaming = false, format = 'app', locale = 'e
   useEffect(() => {
     latest.current = { source, streaming, onSnapshot };
   }, [source, streaming, onSnapshot]);
-  useEffect(() => { session.current?.update({ source, streaming, format }); }, [source, streaming, format]);
+  useEffect(() => { session.current?.update({ source, streaming, format, locale }); }, [source, streaming, format, locale]);
   const [frame, setFrame] = useState<Frame>();
   useEffect(() => {
     if (paused) return;
@@ -63,11 +63,11 @@ export function LibreUI({ source, streaming = false, format = 'app', locale = 'e
         }, fail, snapshot.current);
         session.current = connection;
         const { source, streaming } = latest.current;
-        connection.update({ source, streaming, format });
+        connection.update({ source, streaming, format, locale });
         return () => { connection.close(); session.current = null; setStatus(s => s === 'live' ? 'loading' : s); };
       } catch { fail(); return () => {}; }
     });
-  }, [workerFactory, paused, generation, format]);
+  }, [workerFactory, paused, generation, format, locale]);
   const ja = locale === 'ja';
   function reset() {
     snapshot.current = undefined;

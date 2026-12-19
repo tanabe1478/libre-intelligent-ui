@@ -1,6 +1,6 @@
 {
   "name": "libre-intelligent-ui",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Stream interactive JSX answers into native React controls with a local QuickJS sandbox",
   "type": "module",
   "license": "MIT",

@@ -1,7 +1,7 @@
 import { limit } from './index.js';
 import { applyUpdate, indexTree, resolveInput, type Frame, type Input } from './protocol.js';
 
-export type Revision = { source: string; streaming: boolean; format?: 'app'|'document' };
+export type Revision = { source: string; streaming: boolean; format?: 'app'|'document'; locale?: 'en'|'ja' };
 export type Snapshot = Frame & { source: string; state: string };
 export type Session = ReturnType<typeof connect>;
 

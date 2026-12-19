@@ -5,8 +5,8 @@ import { reconcile, resolveInput, version, type Frame, type Input, type Program,
 export type Commit = { delta: Update; state: string };
 
 /** One isolated VM per answer. Only the host owns the committed state and revision. */
-export async function createRuntime(wasm: WebAssembly.Module) {
-  const engine = await createEngine(wasm);
+export async function createRuntime(wasm: WebAssembly.Module, locale: 'en'|'ja' = 'en') {
+  const engine = await createEngine(wasm, locale);
   let frame: Frame | undefined;
   let state: string | undefined;
   let code: string | undefined;
