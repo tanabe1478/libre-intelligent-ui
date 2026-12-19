@@ -8,10 +8,10 @@ Render an interactive answer **before the model finishes writing it**. Move the 
 
 ## Install
 
-In an existing **React 19 + Vite** app, install the prebuilt [GitHub Release](https://github.com/tanabe1478/libre-intelligent-ui/releases/tag/v0.2.0) directly. No clone, GitHub login, local build or extra Wasm setup is needed.
+In an existing **React 19 + Vite** app, install the prebuilt [GitHub Release](https://github.com/tanabe1478/libre-intelligent-ui/releases/tag/v0.2.1) directly. No clone, GitHub login, local build or extra Wasm setup is needed.
 
 ```sh
-npm install https://github.com/tanabe1478/libre-intelligent-ui/releases/download/v0.2.0/libre-intelligent-ui-0.2.0.tgz
+npm install https://github.com/tanabe1478/libre-intelligent-ui/releases/download/v0.2.1/libre-intelligent-ui-0.2.1.tgz
 ```
 
 This ESM package includes TypeScript declarations. React is an optional peer: only the React entry point needs it. The compiler, protocol and runtime work independently.
