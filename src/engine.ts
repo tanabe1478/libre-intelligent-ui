@@ -21,7 +21,7 @@ function h(kind, props, ...parts) {
   }
   const handler = kind === 'button' ? p.onClick : p.onChange;
   const id = typeof handler === 'function' ? callbacks.push(handler) - 1 : undefined;
-  return {kind, key, id, label:p.label ?? children.join(''), checked:p.checked, min:p.min ?? 0,
+  return {kind, key, id, name:p.name, label:p.label ?? children.join(''), checked:p.checked, min:p.min ?? 0,
     max:p.max ?? 100, step:p.step ?? 1, value:p.value, options:p.options, labels:p.labels,
     values:p.values, columns:p.columns, rows:p.rows};
 }

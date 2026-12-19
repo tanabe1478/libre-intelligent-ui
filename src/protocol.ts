@@ -89,7 +89,7 @@ export function resolveInput(frame: Frame, input: Input): Event | undefined {
   const { value } = input;
   switch (view.kind) {
     case 'button': if (value !== undefined) return; break;
-    case 'checkbox': if (typeof value !== 'boolean') return; break;
+    case 'toggle': case 'checkbox': if (typeof value !== 'boolean') return; break;
     case 'slider': if (typeof value !== 'number' || !Number.isFinite(value) || value < view.min || value > view.max) return; break;
     case 'select': if (typeof value !== 'string' || !view.options.includes(value)) return; break;
   }

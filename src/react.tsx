@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Slot, Provider } from './slots.js';
+import type { Grants } from './capabilities.js';
 import type { View } from './index.js';
 import { childId, type Frame, type Input } from './protocol.js';
 import { connect, observe, type Session, type Snapshot } from './session.js';
@@ -8,10 +10,13 @@ export function Renderer({ view: v, send, revision, target = 'root' }: { view: V
   switch (v.kind) {
     case 'row': case 'box': case 'card': case 'grid':
       return <div className={`liui-${v.kind}`}>{v.children.map((child, i) => <Renderer key={childId(target,child,i)} target={childId(target,child,i)} revision={revision} view={child} send={send}/>)}</div>;
+    case 'resource': case 'action': return <Slot key={v.kind+':'+v.name} name={v.name} kind={v.kind}/>;
+    case 'divider': return <hr/>;
+    case 'code': return <pre><code>{v.label}</code></pre>;
     case 'title': return <strong className="liui-title">{v.label}</strong>;
     case 'text': case 'caption': case 'badge': case 'metric': return <span className={`liui-${v.kind}`}>{v.label}</span>;
     case 'button': return <button type="button" onClick={() => send({ revision, target })}>{v.label}</button>;
-    case 'checkbox': return <label><input type="checkbox" checked={v.checked} onChange={e => send({ revision, target, value: e.currentTarget.checked })}/>{v.label}</label>;
+    case 'toggle': case 'checkbox': return <label><input type="checkbox" role={v.kind === 'toggle' ? 'switch' : undefined} checked={v.checked} onChange={e => send({ revision, target, value: e.currentTarget.checked })}/>{v.label}</label>;
     case 'slider': return <label>{v.label}<input type="range" min={v.min} max={v.max} step={v.step} value={v.value}
       onChange={e => send({ revision, target, value: e.currentTarget.valueAsNumber })}/><output>{v.value}</output></label>;
     case 'select': return <label>{v.label}<select value={v.value} onChange={e => send({ revision, target, value: e.currentTarget.value })}>
@@ -28,11 +33,12 @@ export function Renderer({ view: v, send, revision, target = 'root' }: { view: V
 const defaultWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
 export type Props = {
   source: string; streaming?: boolean; locale?: 'en' | 'ja'; workerFactory?: () => Worker;
+  format?: 'app'|'document'; grants?: Grants;
   restore?: Snapshot; onSnapshot?: (frame: Snapshot) => void;
 };
 
 /** Mount with a stable key per answer/block. Pass cumulative, append-only source. */
-export function LibreUI({ source, streaming = false, locale = 'en', workerFactory = defaultWorker, restore, onSnapshot }: Props) {
+export function LibreUI({ source, streaming = false, format = 'app', locale = 'en', workerFactory = defaultWorker, restore, onSnapshot, grants }: Props) {
   const root = useRef<HTMLDivElement>(null), session = useRef<Session | null>(null);
   const latest = useRef({ source, streaming, onSnapshot });
   const snapshot = useRef(restore);
@@ -42,7 +48,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
   useEffect(() => {
     latest.current = { source, streaming, onSnapshot };
   }, [source, streaming, onSnapshot]);
-  useEffect(() => { session.current?.update({ source, streaming }); }, [source, streaming]);
+  useEffect(() => { session.current?.update({ source, streaming, format }); }, [source, streaming, format]);
   const [frame, setFrame] = useState<Frame>();
   useEffect(() => {
     if (paused) return;
@@ -57,11 +63,11 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
         }, fail, snapshot.current);
         session.current = connection;
         const { source, streaming } = latest.current;
-        connection.update({ source, streaming });
+        connection.update({ source, streaming, format });
         return () => { connection.close(); session.current = null; setStatus(s => s === 'live' ? 'loading' : s); };
       } catch { fail(); return () => {}; }
     });
-  }, [workerFactory, paused, generation]);
+  }, [workerFactory, paused, generation, format]);
   const ja = locale === 'ja';
   function reset() {
     snapshot.current = undefined;
@@ -74,7 +80,7 @@ export function LibreUI({ source, streaming = false, locale = 'en', workerFactor
       <button type="button" onClick={reset}>{paused ? (ja ? '再開' : 'Restart') : status === 'failed' ? (ja ? '再試行' : 'Retry') : (ja ? '停止してリセット' : 'Stop & reset')}</button></div>
     {status === 'failed' ? <small role="alert">{ja ? 'この UI を表示できませんでした。' : 'This interface could not be displayed.'}</small> : !paused && <>
       {status === 'loading' && <small role="status">{ja ? 'UI を準備中…' : 'Preparing interface…'}</small>}
-      {frame && <div inert={status !== 'live'}><Renderer view={frame.view} revision={frame.revision} send={e => session.current?.send(e)}/></div>}
+      {frame && <div inert={status !== 'live'}><Provider grants={grants} ja={ja}><Renderer view={frame.view} revision={frame.revision} send={e => session.current?.send(e)}/></Provider></div>}
     </>}
     <details><summary>{ja ? 'コードを表示' : 'View source'}</summary><pre><code>{source}</code></pre></details>
   </div>;
