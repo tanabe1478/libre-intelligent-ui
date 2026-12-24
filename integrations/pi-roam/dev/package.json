@@ -1,0 +1,17 @@
+{
+  "name": "visual-answers-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node bundle.mjs",
+    "test": "node --test parse.test.mjs",
+    "smoke": "node verify.mjs"
+  },
+  "devDependencies": {
+    "mermaid": "11.17.2",
+    "echarts": "6.1.0"
+  }
+}

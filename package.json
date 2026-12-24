@@ -42,6 +42,8 @@
   },
   "scripts": {
     "build": "tsc && node build.mjs",
+    "build:pi-roam": "npm run build && npm --prefix integrations/pi-roam/dev run build",
+    "test:pi-roam": "npm --prefix integrations/pi-roam/dev test",
     "prepack": "npm run build",
     "test:package": "node test/package.mjs",
     "test": "npm run build && node --test test/*.test.mjs",

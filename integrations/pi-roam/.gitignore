@@ -1,0 +1,7 @@
+node_modules/
+dev/screenshots/
+.DS_Store
+.env*
+*.log
+assets.ts
+NOTICES.md

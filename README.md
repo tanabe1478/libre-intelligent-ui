@@ -4,7 +4,7 @@
 
 In the trip planner below, the model suggests three travelers. Change that to four while the response is streaming. The total updates to **$372**, and the chart that arrives later uses your choice: **$180** for lodging and **$192** for rail tickets.
 
-[Try the playground](#run-the-playground-from-source) · [Install](#install) · [Stream an answer](#stream-model-responses) · [See it in Dolphin](#in-a-chat-app-dolphin) · [Android](android/README.md)
+[Try the playground](#run-the-playground-from-source) · [Install](#install) · [Stream an answer](#stream-model-responses) · [See it in Dolphin](#in-a-chat-app-dolphin) · [Pi Roam](integrations/pi-roam/README.md) · [Android](android/README.md)
 
 ![Trip budget in the local playground. The source initializes three travelers, but the rendered controls retain four, with a group total of $372 and $93 per person.](https://raw.githubusercontent.com/tanabe1478/libre-intelligent-ui/main/docs/playground.png)
 
@@ -131,6 +131,10 @@ Vite production builds understand `new Worker(new URL(..., import.meta.url))`. V
 * Legacy App mode re-tokenizes cumulative source and can display direct returns, early branches and JSX variables. Arbitrary JS structures may require completion. Document mode reuses completed blocks. Never evaluate compiler output in the host. The worker keeps one QuickJS VM per session, stages program updates with JSON hook state and emits revisioned patches. React and Android consume validated frames.
 * Caps: 16,000 UTF-16 code units of source and of serialized state, 48,000 for the view, 160 nodes, depth 12, 8 MiB QuickJS heap, 256 KiB guest stack. About 100 ms cooperative budget per evaluation plus a host worker deadline (5 s first request, then 1 s). Up to four active visible-first workers per module. These are not OS process memory limits. Long streams recompile at most roughly every 80 ms plus the final revision. No automatic remote fallback.
 * On failure, keep the surrounding text, show a local error and allow a retry. Guest code can provide misleading information. This is defense in depth, not a security certification. The product integrating it owns model policies, data minimization, resource budgets and any real-world action.
+
+## In Pi Roam
+
+[Visual Answers](integrations/pi-roam/README.md) renders interactive Libre UI cards below completed answers alongside support for Mermaid diagrams and ECharts. It builds from this checkout, so you can test changes in Pi Roam before publishing a release.
 
 ## In a chat app: Dolphin
 

@@ -1,0 +1,8 @@
+{
+  "version": "1.0.1",
+  "name": "tanabe.visual",
+  "title": "Visual Answers",
+  "description": "Interactive Libre UI, Mermaid diagrams and ECharts below completed answers.",
+  "requires": ["pi.transcript", "pi.harness"],
+  "icon": "insights"
+}
