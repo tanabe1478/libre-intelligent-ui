@@ -1,0 +1,102 @@
+.liui-row {
+  justify-content: space-between;
+}
+.liui-box {
+  gap: 9px;
+}
+.liui hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
+.liui label:has(input) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-weight: 600;
+}
+.liui input[type="range"] {
+  width: 100%;
+  grid-area: 2/1/3/3;
+  margin: 0;
+  height: 25px;
+}
+.liui output {
+  font-size: 16px;
+}
+.liui output:after {
+  content: "件/秒";
+}
+.liui-metric {
+  color: #007344;
+}
+.liui-box + .liui-box .liui-metric {
+  color: #a64406;
+}
+.liui-row:has(> .liui-box:nth-child(10)) {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: clamp(2px, 1vw, 9px);
+  text-align: center;
+  margin: 6px 0 12px;
+}
+.liui-row:has(> .liui-box:nth-child(10)) .liui-box {
+  gap: 5px;
+}
+.liui-row .liui-box:has(> span:only-of-type) {
+  gap: 4px;
+}
+.liui-row .liui-box > span:first-child:nth-last-child(2):has(+ .liui-caption) {
+  --c: #00998f;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  font-size: 0;
+  background: color-mix(in srgb, var(--c) 10%, white);
+  border: 2px solid var(--c);
+  border-radius: 8px;
+  height: clamp(50px, 14vw, 98px);
+  padding: 0;
+}
+.liui-row .liui-box > span:first-child:has(+ .liui-caption):before {
+  content: "";
+  width: 69%;
+  height: 16%;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 80% 50%, white 8%, transparent 10%), currentColor;
+  color: color-mix(in srgb, var(--c) 72%, white);
+  box-shadow:
+    0 2.9em,
+    0 -2.9em;
+  font-size: clamp(4px, 1.2vw, 8px);
+}
+.liui-row .liui-box > span.liui-text:first-child {
+  --c: #e07c08 !important;
+}
+.liui-row .liui-box > span.liui-caption:first-child {
+  --c: #d8dee7 !important;
+}
+.liui progress {
+  accent-color: #db7900;
+  height: 15px;
+}
+.liui-card {
+  background: #fcf6ee;
+  border: 0;
+  gap: 2px;
+}
+.liui-card strong {
+  font-size: 13px;
+  color: #a64406;
+}
+.liui-box > button {
+  border-radius: 24px;
+  font-weight: 600;
+}
+.liui-row:has(.liui-metric) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.liui-row:has(.liui-metric) .liui-box {
+  gap: 0;
+}

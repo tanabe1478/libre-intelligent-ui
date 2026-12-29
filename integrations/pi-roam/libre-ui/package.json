@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "libre-intelligent-ui": "https://github.com/tanabe1478/libre-intelligent-ui/releases/download/v0.2.1/libre-intelligent-ui-0.2.1.tgz",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
