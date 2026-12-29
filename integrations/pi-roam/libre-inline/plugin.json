@@ -1,0 +1,1 @@
+{"name":"tanabe.libre-inline","title":"Libre UI Inline","version":"0.2.0","description":"Show interactive Libre UI figures between paragraphs of streaming assistant answers.","requires":["pi.transcript"]}

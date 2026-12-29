@@ -51,7 +51,7 @@ export default function App() {
 
 [Full entry point](examples/counter.tsx) · [Android native renderer](android/README.md) · [Runtime, protocol and host grants](docs/architecture.md) · [Releases and verification](docs/releases.md)
 
-[Pi Roam skill and interactive autoscaling example](integrations/pi-roam/README.md)
+[Pi Roam inline streaming plugin, skill and autoscaling example](integrations/pi-roam/README.md)
 
 ## Stream model responses
 
