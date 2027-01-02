@@ -23,3 +23,19 @@
 .liui :is(th,td,caption) { padding:6px; border-bottom:1px solid var(--line); text-align:start }
 .liui summary { cursor:pointer }
 .liui > div[inert], .liui > div:not(.liui-top) { max-height:65vh; overflow:auto; padding:3px }
+.liui-sankey { font-variant-numeric:tabular-nums; width:100% }
+.liui-sankey figcaption { font-weight:650; font-size:1.1em }
+.liui-flow-readout { margin:5px 0 10px; font-size:.92em; color:var(--ink); font-weight:600 }
+.liui-flow-wrap { overflow:auto; max-height:850px }
+.liui .liui-flow { position:relative; min-width:300px; font-size:clamp(11px,3.3vw,14px); line-height:17px }
+.liui-flow svg { display:block; width:100%; height:100%; overflow:visible }
+.liui-flow path,.liui-flow-mark { cursor:pointer }
+.liui-flow path:hover,.liui-flow path:focus-visible { opacity:.85 }
+.liui-flow-mark { position:absolute; width:8px; transform:translateX(-50%); border-radius:3px }
+.liui .liui-flow button { position:absolute; height:38px; padding:0; border:none; border-radius:4px; font-size:inherit; line-height:17px }
+.liui .liui-flow button:is(:hover,[aria-pressed=true]) { background:color-mix(in srgb,currentColor 10%, transparent) }
+.liui-flow button > * { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.liui-flow button span { font-size:.94em }
+.liui-flow button b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; text-wrap:balance; line-height:1.03; font-size:min(1em,12px) }
+.liui-flow button span { line-height:13px }
+.liui-flow button { text-shadow:0 0 3px var(--liui-bg,Canvas) }

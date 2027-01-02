@@ -1,3 +1,4 @@
+import { Sankey } from './sankey.js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Slot, Provider } from './slots.js';
 import type { Grants } from './capabilities.js';
@@ -22,6 +23,7 @@ export function Renderer({ view: v, send, revision, target = 'root' }: { view: V
     case 'select': return <label>{v.label}<select value={v.value} onChange={e => send({ revision, target, value: e.currentTarget.value })}>
       {v.options.map((option, i) => <option key={i}>{option}</option>)}</select></label>;
     case 'progress': return <label>{v.label}<progress max={v.max} value={v.value}/></label>;
+    case 'sankey': return <Sankey view={v}/>;
     case 'bars': return <figure><figcaption>{v.label}</figcaption>{v.labels.map((label, i) =>
       <label key={i}>{label}<progress max={Math.max(1, ...v.values)} value={v.values[i]}/><span>{v.values[i]}</span></label>)}</figure>;
     case 'table': return <div className="liui-scroll"><table><caption>{v.label}</caption><thead><tr>

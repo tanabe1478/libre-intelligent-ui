@@ -20,6 +20,8 @@ The model supplies **text**, not a React component to import. A local QuickJS/Wa
 
 ## Install
 
+For Sankey support (0.3.0), build this checkout with `npm ci && npm pack` and install the resulting archive. The older release below does not include Sankey.
+
 In an existing **React 19 + Vite** app, install the prebuilt [GitHub Release](https://github.com/tanabe1478/libre-intelligent-ui/releases/tag/v0.2.1) directly. No clone, GitHub login, local build or extra Wasm setup is needed.
 
 ```sh
@@ -165,3 +167,11 @@ Open the printed loopback URL. Pick **Trip budget → Replay stream** and move T
 ## Verification and background
 
 `npm run bench` measures streaming; `npm run evaluate` checks example responses; `npm run android:smoke` requires a disposable emulator. `npm test` builds and exercises compiler boundaries, state transfer, limits, schema and examples. `npm run e2e` builds the production playground and uses installed Chrome (`BROWSER_CHANNEL=msedge` for Edge) to verify early interaction, keyboard focus, state, narrow layout and error recovery. [Research and design rationale](docs/research.md) distinguishes published ideas from our implementation. [Third-party notices](NOTICE.md).
+
+### Sankey flows (0.3.0)
+
+```jsx
+<sankey rows={[["Pay","Total","Needs","Rent",50], ["Pay","Total","Needs","Food",30], ["Bonus","Total","Future","Savings",20]]}>Budget · USD</sankey>
+```
+
+Each row represents one path: 2–4 stage labels (same depth for all rows, 1–80 characters each), then a finite nonnegative weight. Use up to 50 paths, in display order. Equal labels in the same stage merge; adjacent pairs aggregate. Supply each amount once, not subtotals. Zero weights hide that path. Percentages use the sum of all weights. In React, select a band or label to inspect its amount and highlight connected paths. Select again to clear. Android displays the weighted paths as text.

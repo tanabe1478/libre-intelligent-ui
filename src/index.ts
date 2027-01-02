@@ -21,9 +21,10 @@ export const catalog = {
   action: 'host-granted name only', resource: 'host-granted name only',
   button: 'onClick()', checkbox: 'checked onChange(boolean)', slider: 'min max step value onChange(number)',
   select: 'options={arrayOfStrings} value onChange(string)', progress: 'value max',
+  sankey: 'rows={weighted paths: 2–4 nonempty stage names then a nonnegative number, same length, up to 50 rows; same names merge per stage}',
   bars: 'labels={strings} values={nonnegativeNumbers}', table: 'columns={strings} rows={arrayOfArraysOfStringsOrNumbers}',
 };
-const labeling = 'Give button, checkbox, toggle, slider, select, progress, bars and table a nonempty plain text label in the user’s language between the tags. Do not self-close them. Examples: <progress value={1} max={3}>Completed</progress>, <bars labels={["A"]} values={[5]}>Cost</bars>, <table columns={["Name"]} rows={[["Ana"]]}>Members</table>.';
+const labeling = 'Give button, checkbox, toggle, slider, select, progress, bars, sankey and table a nonempty plain text label in the user’s language between the tags. Do not self-close them. Examples: <progress value={1} max={3}>Completed</progress>, <bars labels={["A"]} values={[5]}>Cost</bars>, <sankey rows={[["Income","Rent",60],["Income","Other",40]]}>Budget</sankey>, <table columns={["Name"]} rows={[["Ana"]]}>Members</table>.';
 export function instructions(fence = 'libre-ui') {
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(fence)) throw Error('Invalid fence');
   return `Use ordinary Markdown for simple answers. For comparisons, checklists or what-if questions where interaction helps, first give a useful text summary, then an automatically displayed fenced ${fence} block. No installation instructions. Write synchronous JS function App() returning one lowercase JSX tree. Define logic before return, useState(JSON value) in fixed order, stable key={item.id} for dynamic siblings, units and sensible defaults. ${labeling} No imports, secrets, tools, network, DOM, HTML, style, approvals or external actions. State is temporary. Only these components:\n${Object.entries(catalog).filter(([name]) => !['action','resource'].includes(name)).map(([k,v]) => `${k}: ${v}`).join('; ')}.\n\`\`\`${fence}\nfunction App(){const [n,set]=useState(2);return <box><slider min={1} max={10} value={n} onChange={set}>People</slider><metric>{n*5} USD</metric></box>}\n\`\`\``;
@@ -42,6 +43,7 @@ export type View = { key?: string } & (
   | { kind: 'checkbox'|'toggle'; label: string; id: number; checked: boolean }
   | { kind: 'slider'; label: string; id: number; value: number; min: number; max: number; step: number }
   | { kind: 'select'; label: string; id: number; options: string[]; value: string }
+  | { kind: 'sankey'; label: string; rows: [...string[], number][] }
   | { kind: 'bars'; label: string; labels: string[]; values: number[] }
   | { kind: 'table'; label: string; columns: string[]; rows: string[][] });
 
@@ -82,6 +84,21 @@ export function parseView(json: string): View {
     const label = text(p.label);
     if (kind === 'code' || kind === 'text' || kind === 'title' || kind === 'caption' || kind === 'badge' || kind === 'metric') return { kind, label };
     assert(label.trim());
+    if (kind === 'sankey') {
+      let width = 0, total = 0;
+      const rows = list(p.rows).map((row): [...string[], number] => {
+        assert(Array.isArray(row) && row.length >= 3 && row.length <= 5);
+        width ||= row.length;
+        assert(row.length === width);
+        const weight = number(row.at(-1));
+        total += weight;
+        assert(weight >= 0 && Number.isFinite(total));
+        const path = row.slice(0, -1).map(x => text(x).trim());
+        assert(path.every(name => name.length && name.length <= 80));
+        return [...path, weight];
+      });
+      return { kind, label, rows };
+    }
     if (kind === 'table') {
       const columns = list(p.columns, 10).map(text);
       const rows = list(p.rows).map(row => {

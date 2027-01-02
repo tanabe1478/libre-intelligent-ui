@@ -35,4 +35,13 @@ export const examples = {
     <caption>Annual billing includes two months free. Sample prices.</caption>
   </card>;
 }`,
+  'Budget flow': `function App() {
+  const [save,set] = useState(20);
+  return <box>
+    <slider min={0} max={40} step={1} value={save} onChange={set}>Save (%)</slider>
+    <sankey rows={[["Income","Needs","Rent",40],["Income","Needs","Food",20],
+      ["Income","Flexible","Leisure",40-save],["Income","Future","Savings",save]]}>Monthly allocation</sankey>
+    <caption>Select a band or label to inspect its share of total income.</caption>
+  </box>;
+}`,
 };

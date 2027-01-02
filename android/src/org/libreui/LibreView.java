@@ -159,6 +159,18 @@ public final class LibreView extends LinearLayout {
                 }
                 result=group;break;
             }
+            case "sankey": {
+                LinearLayout group = new LinearLayout(context); group.setOrientation(VERTICAL);
+                group.addView(text(label));
+                JSONArray rows = node.getJSONArray("rows");
+                for (int i=0;i<rows.length();i++) {
+                    JSONArray path = rows.getJSONArray(i);
+                    StringBuilder line = new StringBuilder(path.getString(0));
+                    for(int j=1;j<path.length()-1;j++) line.append(" → ").append(path.getString(j));
+                    group.addView(text(line.append(" · ").append(path.getString(path.length()-1)).toString()));
+                }
+                result=group; break;
+            }
             case "table": {
                 HorizontalScrollView scroll = new HorizontalScrollView(context);
                 TableLayout table = new TableLayout(context); table.setContentDescription(label);

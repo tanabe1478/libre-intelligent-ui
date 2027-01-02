@@ -55,7 +55,7 @@ test('no ambient host capabilities and no untrusted DOM properties',async()=>{
 
 test('both generation formats teach nonempty labels and runnable passive displays',()=>{
   for (const prompt of [instructions(),documentInstructions()]) {
-    for (const tag of ['progress','bars','table']) assert.match(prompt,new RegExp(`<${tag} [^>]+>[^<]+</${tag}>`));
+    for (const tag of ['progress','bars','sankey','table']) assert.match(prompt,new RegExp(`<${tag} [^>]+>[^<]+</${tag}>`));
   }
 });
 
@@ -86,3 +86,15 @@ for (const [name,source] of Object.entries({...examples, instructions:instructio
     vm.close();
   });
 }
+
+test('sankey: weighted paths survive guest serialization; malformed or excessive data fails closed', async () => {
+  const rows = [['Salary','Total','Living','Rent',70],['Bonus','Total','Savings','Bank',30]];
+  const vm = await start(`function App(){return <sankey rows={${JSON.stringify(rows)}}>Budget</sankey>}`);
+  try {
+    assert.deepEqual(parseView(vm.initial.json), {kind:'sankey',label:'Budget',rows});
+  } finally { vm.close(); }
+  for (const bad of [[],[['A',1]],[['A','B',-1]],[['A','B','1']],[['A',' ',1]],
+    [['A','B',1],['A','B','C',2]], [['A','B',1e308],['A','C',1e308]],Array(51).fill(['A','B',1])]) {
+    assert.throws(()=>parseView(JSON.stringify({kind:'sankey',label:'Chart',rows:bad})),/Invalid UI/);
+  }
+});

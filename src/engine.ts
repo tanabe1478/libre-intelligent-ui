@@ -23,6 +23,7 @@ function h(kind, props, ...parts) {
   let label = p.label ?? children.join('');
   if (typeof label === 'string' && label.length <= ${limit.text} && !label.trim()) {
     if (kind === 'progress') label = '${ja ? '進捗' : 'Progress'}';
+    if (kind === 'sankey') label = '${ja ? '流れと割合' : 'Flow shares'}';
     if (kind === 'bars') label = '${ja ? '項目別の比較' : 'Comparison'}';
     if (kind === 'table') label = '${ja ? 'データ一覧' : 'Data'}';
   }
